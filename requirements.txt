@@ -1,7 +1,7 @@
-streamlit>=1.40
+streamlit==1.68.0
 pandas
 requests
-joblib
-scikit-learn
-numpy
+joblib==1.6.0
+scikit-learn==1.6.1
+numpy==2.4.6
 pytest>=8.0
