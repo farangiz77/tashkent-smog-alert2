@@ -1,0 +1,24 @@
+{
+    "version": "v1",
+    "model": "Linear Regression",
+    "task": "next-day PM2.5 regression",
+    "features": [
+        "pm2_5",
+        "temperature",
+        "humidity",
+        "precipitation",
+        "wind_speed"
+    ],
+    "target": "next day's daily mean PM2.5",
+    "validation_method": "chronological 80/20 split",
+    "validation_start": "2026-05-15",
+    "validation_end": "2026-12-17",
+    "training_rows": 864,
+    "validation_rows": 217,
+    "metrics": {
+        "model": "Linear Regression",
+        "MAE": 4.170678721210942,
+        "RMSE": 5.5946526284667994,
+        "R2": 0.6382931820650788
+    }
+}

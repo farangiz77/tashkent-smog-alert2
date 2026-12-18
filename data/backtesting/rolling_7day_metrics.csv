@@ -1,0 +1,22 @@
+Horizon,Model,MAE,RMSE,R2
+1,Gradient Boosting,3.1988,4.169,0.6723
+1,Persistence Baseline,3.0409,4.0853,0.6854
+1,SARIMAX,2.9774,4.0346,0.6931
+2,Gradient Boosting,4.1646,5.5483,0.4351
+2,Persistence Baseline,4.3562,5.5386,0.437
+2,SARIMAX,3.9186,5.3088,0.4828
+3,Gradient Boosting,4.6907,6.2452,0.2844
+3,Persistence Baseline,4.8756,6.2864,0.2749
+3,SARIMAX,4.3674,5.9819,0.3434
+4,Gradient Boosting,4.9356,6.6047,0.2001
+4,Persistence Baseline,5.0435,6.6181,0.1969
+4,SARIMAX,4.5793,6.3294,0.2654
+5,Gradient Boosting,5.0639,6.8435,0.1419
+5,Persistence Baseline,5.4071,7.0771,0.0823
+5,SARIMAX,4.7048,6.6016,0.2015
+6,Gradient Boosting,5.0874,6.9823,0.1053
+6,Persistence Baseline,5.6479,7.1556,0.0604
+6,SARIMAX,4.8025,6.7384,0.1667
+7,Gradient Boosting,5.1277,7.0741,0.0842
+7,Persistence Baseline,5.6737,7.4676,-0.0205
+7,SARIMAX,4.932,6.9156,0.1248

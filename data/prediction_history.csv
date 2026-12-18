@@ -1,0 +1,2 @@
+target_date,predicted_pm25,model,prediction_type
+2026-11-24,21.21,GradientBoostingRegressor,daily_mean

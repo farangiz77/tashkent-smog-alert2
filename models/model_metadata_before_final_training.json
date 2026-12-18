@@ -1,0 +1,18 @@
+{
+    "project": "Tashkent Smog Alert Channel",
+    "model": "GradientBoostingRegressor",
+    "target": "pm2_5",
+    "features": [
+        "pm25_lag_1",
+        "pm25_lag_2",
+        "pm25_lag_7",
+        "pm25_rolling_7",
+        "temperature_previous",
+        "humidity_previous",
+        "precipitation_previous",
+        "wind_speed_previous"
+    ],
+    "prediction_horizon": "next_day",
+    "training_rows": 830,
+    "testing_rows": 208
+}

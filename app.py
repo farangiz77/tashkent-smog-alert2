@@ -31,6 +31,8 @@ HISTORY_PATH = os.path.join(
     PROJECT_DIR, "data", "merged_daily_data.csv"
 )
 
+PREDICTION_LOG_PATH = os.path.join(PROJECT_DIR, "data", "prediction_logs.csv")
+
 FORECAST_PATH = os.path.join(
     PROJECT_DIR, "data", "forecasts", "ml_forecast_7days.csv"
 )
@@ -200,7 +202,29 @@ def generate_live_forecast():
         response = requests.get(url, params=params, timeout=30)
         response.raise_for_status()
 
-        daily = response.json()["daily"]
+        api_data = response.json()
+
+        if not isinstance(api_data, dict) or "daily" not in api_data:
+            raise ValueError("Weather API response is missing daily data.")
+
+        daily = api_data["daily"]
+
+        required_fields = [
+            "time",
+            "temperature_2m_mean",
+            "relative_humidity_2m_mean",
+            "precipitation_sum",
+            "wind_speed_10m_mean"
+        ]
+
+        missing_fields = [
+            field for field in required_fields if field not in daily
+        ]
+        if missing_fields:
+            raise ValueError(f"Missing API fields: {missing_fields}")
+
+        if not all(len(daily[field]) == len(daily["time"]) for field in required_fields):
+            raise ValueError("Weather API returned inconsistent data lengths.")
 
         weather = pd.DataFrame({
             "date": pd.to_datetime(daily["time"]),
@@ -209,6 +233,39 @@ def generate_live_forecast():
             "precipitation": daily["precipitation_sum"],
             "wind_speed": daily["wind_speed_10m_mean"]
         }).set_index("date")
+
+        numeric_columns = [
+            "temperature", "humidity", "precipitation", "wind_speed"
+        ]
+        weather[numeric_columns] = weather[numeric_columns].apply(
+            pd.to_numeric, errors="coerce"
+        )
+
+        if weather[numeric_columns].isna().any().any():
+            raise ValueError("Weather API returned missing or non-numeric values.")
+
+        if not np.isfinite(weather[numeric_columns].to_numpy()).all():
+            raise ValueError("Weather API returned non-finite values.")
+
+        if not weather["humidity"].between(0, 100).all():
+            raise ValueError("Humidity must be between 0 and 100 percent.")
+
+        if (weather[["precipitation", "wind_speed"]] < 0).any().any():
+            raise ValueError("Precipitation and wind speed cannot be negative.")
+
+        if historical.empty or "pm2_5" not in historical.columns:
+            raise ValueError("Historical PM2.5 data is unavailable.")
+
+        historical["pm2_5"] = pd.to_numeric(
+            historical["pm2_5"], errors="coerce"
+        )
+        if historical["pm2_5"].isna().any() or not np.isfinite(
+            historical["pm2_5"].to_numpy()
+        ).all():
+            raise ValueError("Historical PM2.5 data contains invalid values.")
+
+        if len(historical) < 7:
+            raise ValueError("At least 7 historical days are required.")
 
         pm_values = historical["pm2_5"].astype(float).tolist()
         last_date = historical["date"].max()
@@ -254,6 +311,38 @@ def generate_live_forecast():
 
             prediction = max(0, float(model.predict(features)[0]))
 
+            # Prediction logging
+            try:
+                os.makedirs(os.path.dirname(PREDICTION_LOG_PATH), exist_ok=True)
+
+                model_version = "current"
+                if os.path.exists(METADATA_PATH):
+                    with open(METADATA_PATH, "r") as metadata_file:
+                        metadata = json.load(metadata_file)
+                    model_version = str(
+                        metadata.get("version",
+                        metadata.get("model_version", "current"))
+                    )
+
+                log_entry = pd.DataFrame([{
+                    "prediction_time_utc": pd.Timestamp.now(tz="UTC").isoformat(),
+                    "target_date": str(target_date.date()),
+                    "input_features": json.dumps(
+                        features.iloc[0].to_dict(), default=str
+                    ),
+                    "predicted_pm25": round(prediction, 2),
+                    "model_version": model_version
+                }])
+
+                log_entry.to_csv(
+                    PREDICTION_LOG_PATH,
+                    mode="a",
+                    header=not os.path.exists(PREDICTION_LOG_PATH),
+                    index=False
+                )
+            except Exception as log_error:
+                print(f"Prediction logging warning: {log_error}")
+
             predictions.append({
                 "date": target_date,
                 "predicted_pm25": round(prediction, 2)
@@ -269,6 +358,18 @@ def generate_live_forecast():
         return forecast
 
     except Exception as e:
+        import traceback
+
+        error_path = os.path.join(
+            PROJECT_DIR, "data", "live_forecast_error.txt"
+        )
+        os.makedirs(os.path.dirname(error_path), exist_ok=True)
+
+        with open(error_path, "a") as error_file:
+            error_file.write("\\n--- LIVE FORECAST ERROR ---\\n")
+            error_file.write(traceback.format_exc())
+            error_file.write("\\n")
+
         st.warning(
             f"Live forecast unavailable. Using last saved forecast. Error: {e}"
         )
